@@ -60,14 +60,27 @@ El agente no aprende con esta observación. Se queda como punto de partida. Sigu
 
 ---
 
-## Iteración 2 · `it02_…`
+## Iteración 2 · `it02_custom`
 
 **Hipótesis.**
 
+Con la observación original el cuello de botella era la información: no dice si el
+siguiente paso es mortal y mezcla la manzana con 30 acciones pasadas. Si la observación incluye
+directamente el peligro inmediato y la posición relativa de la manzana, la red recibirá menos
+ruido y podrá aprender a no chocar, que es la causa de fin del 100 % de las partidas en it01.
+
 **Cambio.**
 
+Una sola variable: `--obs original` → `--obs custom`. Misma recompensa (sparse) y mismos
+hiperparámetros. Observación propia de 9 valores (rasgos calculados, declarados):
+- [0:4] dirección actual en one-hot (0 izquierda, 1 derecha, 2 abajo, 3 arriba).
+- [4:6] Δx y Δy de la manzana respecto a la cabeza, divididos entre (tablero − 1).
+- [6:9] peligro (1 = mortal) en el siguiente paso si sigue recto, gira a un lado o gira al otro.
+  Tiene en cuenta paredes y cuerpo, y que la cola libera su casilla si no se come.
+No contiene acciones recomendadas ni búsquedas.
+
 ```
-python experiments_3/lab_3_3_reinforce.py … --tag it02_…
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it02_custom
 ```
 
 **Predicción.**
