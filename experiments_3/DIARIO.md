@@ -85,9 +85,29 @@ python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0
 
 **Predicción.**
 
+Esperamos que las muertes por pared bajen mucho respecto al 100 % de it01, porque el
+agente ve el peligro del siguiente paso. Estimamos entre 0,3 y 1 manzana por partida (it01: 0,09): una
+mejora pequeña, porque la recompensa sigue siendo escasa y REINFORCE sin baseline es
+ruidoso. Espero también que aparezca una causa de fin nueva, el hambre: si aprende a no chocar pero
+no a llegar a la manzana, dará vueltas hasta agotar el tiempo.
+
 **Resultado.**
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it02_custom | REINFORCE | custom | sparse | 2 | 100.309 | 0,44 | [0,43, 0,45] | 0,44 | 38 % | 4 % | 58 % | obs |
+
+- Semilla 0: 0, 0, 1 manzanas; fin: pared, hambre, hambre.
+- Semilla 1: 0, 0, 0 manzanas; las tres acaban en hambre.
+
+La serpiente se mueve en una escalera diagonal repetida hasta agotar el tiempo, en vez de ir hacia
+la manzana. La semilla 0 empieza a mejorar tarde (0 manzanas hasta 50k pasos, 0,6–0,7 después) y la
+semilla 1 se estanca en 0,45 desde los 50k.
 
 **Decisión.**
+
+Se queda: la observación propia reduce las muertes por pared y sube
+las manzanas de 0,09 a 0,44. El cuello de botella se ha movido de la pared al hambre: el
+agente ha aprendido a sobrevivir, pero no a comer. Siguiente: revisar la codificación del peligro.
 
 ---
 
