@@ -23,7 +23,7 @@ from stable_baselines3 import A2C, PPO
 
 from common3 import (banner, base_parser, make_eval_callback, make_monitored_env, parse_seeds, run_dir,
                      save_config, set_global_seed, tb_dir)
-from snake_design import make_snake_env, snake_eval_callback
+from snake_design import design_fingerprint, make_snake_env, snake_eval_callback
 
 LAB = "lab_3_3"
 ALGOS = {"a2c": A2C, "ppo": PPO}
@@ -36,9 +36,9 @@ def main():
     p.add_argument("--obs", default="original", choices=["original", "custom"])
     p.add_argument("--reward", default="sparse", choices=["sparse", "distance", "custom"])
     p.add_argument("--grid", type=int, default=12)
-    p.add_argument("--tag", type=str, default="")
     p.add_argument("--algos", default="a2c,ppo")
     p.add_argument("--steps", type=int, default=200_000, help="mismo presupuesto que vuestro REINFORCE")
+    p.add_argument("--tag", default=None, help="prefijo de la iteración (carpeta de logs), p. ej. it06_ref")
     args = p.parse_args()
 
     snake = args.env == "snake"
@@ -46,12 +46,13 @@ def main():
         algo = ALGOS[name]
         config = f"{name}_{args.obs}_{args.reward}" if snake else f"{name}_{args.env}"
         if args.tag:
-            config += f"_{args.tag}"
+            config = f"{args.tag}_{name}"
         for seed in parse_seeds(args.seeds):
             out = run_dir(LAB, config, seed)
             save_config(out, {"algo": name, "env": args.env, "obs": args.obs, "reward": args.reward,
                               "grid": args.grid, "steps": args.steps, "seed": seed,
-                              "hiperparámetros": "valores por defecto de SB3"})
+                              "hiperparámetros": "valores por defecto de SB3",
+                              **(design_fingerprint() if snake else {})})
             set_global_seed(seed)
             if snake:
                 env = make_snake_env(args.obs, args.reward, args.grid)

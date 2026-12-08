@@ -4,6 +4,9 @@ Este fichero es el punto de partida de vuestra entrega. Ya está resuelto todo l
 NO es el algoritmo: argumentos, semillas, bucle de entrenamiento, evaluación,
 TensorBoard y guardado de resultados en el formato de plot_results.py.
 
+La nota no depende de cuántas manzanas coma vuestro agente, sino de cómo llegáis a él:
+el diario de iteraciones (DIARIO.md) es el núcleo de la entrega. Ver el README.
+
 Completáis los huecos TODO, en orden:
 
     TODO 1  PolicyNet          red de política que devuelve logits
@@ -12,25 +15,39 @@ Completáis los huecos TODO, en orden:
     TODO 4  policy_loss        pérdida sustituta de REINFORCE (versión vanilla)
     TODO 5  ValueNet + baseline
     TODO 6  snake_design.py · SnakeObservation   vuestra observación
-    TODO 7  snake_design.py · SnakeReward        vuestra recompensa (opcional, valorada)
+    TODO 7  snake_design.py · SnakeReward        vuestra recompensa (si decidís cambiarla)
+
+Los TODO 1–5 son un requisito: tienen que pasar --check y aprender en CartPole.
 
 Comprobad cada paso antes de entrenar:
 
     python experiments_3/lab_3_3_reinforce.py --check
 
-Entrenamiento (la métrica es el número de manzanas por partida):
+Cada iteración del diario se lanza con su nombre (--tag). Explorar barato, confirmar caro:
 
-    python experiments_3/lab_3_3_reinforce.py --seeds 0                                  # primera prueba
-    python experiments_3/lab_3_3_reinforce.py --seeds 0-4 --obs custom --reward sparse
-    python experiments_3/lab_3_3_reinforce.py --seeds 0-4 --obs custom --reward sparse --baseline
-    python experiments_3/lab_3_3_referencia_sb3.py --seeds 0-4 --obs custom --reward sparse
+    # exploración: 2 semillas, 100 000 pasos
+    python experiments_3/lab_3_3_reinforce.py --obs original --seeds 0,1 --steps 100000 --tag it01_original
+    python experiments_3/lab_3_3_reinforce.py --obs custom --seeds 0,1 --steps 100000 --tag it02_peligro
+
+    # confirmación de las configuraciones finales: 5 semillas, 200 000 pasos
+    python experiments_3/lab_3_3_reinforce.py --obs custom --seeds 0-4 --tag it07_final
+    python experiments_3/lab_3_3_reinforce.py --obs custom --baseline --seeds 0-4 --tag it08_final_baseline
+    python experiments_3/lab_3_3_referencia_sb3.py --obs custom --seeds 0-4 --tag it09_ref
+
+    # tabla del diario (manzanas, intervalo, cómo acaban las partidas) y curvas
+    python experiments_3/diario.py logs/lab_3_3
     python experiments_3/plot_results.py logs/lab_3_3 --metric score
+
+Ver jugar al agente (o guardar un GIF en Colab con --gif):
+
+    python experiments_3/lab_3_3_reinforce.py --obs custom --watch logs/lab_3_3/it02_peligro/seed_0/policy.pt
 
 Si algo no aprende y no sabéis si es el algoritmo o el diseño, probad en CartPole:
 
     python experiments_3/lab_3_3_reinforce.py --env CartPole-v1 --seeds 0 --steps 50000
 
 Reglas: PyTorch y Gymnasium sí; ninguna implementación ya hecha del algoritmo.
+Podéis usar asistentes de IA: indicad en DIARIO.md para qué.
 """
 from __future__ import annotations
 
@@ -47,7 +64,7 @@ import torch
 import torch.nn as nn
 
 from common3 import parse_seeds, run_dir, save_config, save_evaluations, set_global_seed, tb_dir
-from snake_design import check_design, evaluate_snake, make_snake_env
+from snake_design import check_design, design_fingerprint, evaluate_snake, make_snake_env
 
 LAB = "lab_3_3"
 
@@ -62,7 +79,8 @@ class PolicyNet(nn.Module):
 
     def __init__(self, obs_dim: int, n_actions: int, hidden: int = 64):
         super().__init__()
-        # TODO 1
+        # TODO 1: una MLP con 2 capas ocultas de `hidden` unidades y activación tanh,
+        #         y una capa de salida lineal con n_actions unidades.
         self.network = nn.Sequential(
             nn.Linear(obs_dim, hidden),
             nn.Tanh(),
@@ -164,13 +182,14 @@ def collect_episode(env: gym.Env, policy: PolicyNet, seed: int | None = None) ->
 
     return episode
 
+
 # =========================================================================== TODO 5 (red)
 class ValueNet(nn.Module):
     """v̂(s, w): recibe [B, obs_dim] y devuelve [B] (un valor por estado)."""
 
     def __init__(self, obs_dim: int, hidden: int = 64):
-        #TODO 5
         super().__init__()
+        # TODO 5: MLP con 2 capas ocultas (tanh) y una salida escalar.
         self.network = nn.Sequential(
             nn.Linear(obs_dim, hidden),
             nn.Tanh(),
@@ -206,6 +225,7 @@ def policy_loss(episodes: list[dict], gamma: float, value_net: ValueNet | None =
       - loss_v = error cuadrático medio entre v̂(Sₜ) y Gₜ.
       - Decidid y justificad en el informe si normalizáis G, Â o ninguno.
     """
+    # TODO 4 / TODO 5
     # TODO 4 / TODO 5
     all_returns = []
     all_log_probs = []
@@ -253,6 +273,8 @@ def make_env(args) -> gym.Env:
 
 
 def config_name(args) -> str:
+    if args.tag:                                      # nombre de la iteración del diario
+        return args.tag
     name = "reinforce_baseline" if args.baseline else "reinforce"
     if args.env == "snake":
         return f"{name}_{args.obs}_{args.reward}"
@@ -260,11 +282,17 @@ def config_name(args) -> str:
 
 
 @torch.no_grad()
-def evaluate(policy: PolicyNet, env: gym.Env, n_episodes: int, seed: int) -> tuple[list[float], list[int]]:
-    """Evalúa la política determinista (acción más probable) en un entorno aparte."""
+def evaluate(policy: PolicyNet, env: gym.Env, n_episodes: int, seed: int):
+    """Evalúa la política determinista (acción más probable) en un entorno aparte.
+
+    Devuelve (retornos, manzanas por partida, cómo acabó cada partida); en entornos
+    que no son el Snake, las dos últimas son None.
+    """
     act = lambda obs: int(torch.argmax(policy(torch.as_tensor(obs, dtype=torch.float32))).item())
-    if "score" in env.reset(seed=seed)[1]:                # Snake: también manzanas por partida
-        return evaluate_snake(act, env, n_episodes, seed)
+    if "score" in env.reset(seed=seed)[1]:                # Snake: manzanas y causa de fin
+        ends = []
+        rets, scores = evaluate_snake(act, env, n_episodes, seed, ends)
+        return rets, scores, ends
     returns = []
     for i in range(n_episodes):
         obs, _ = env.reset(seed=seed + i)
@@ -274,7 +302,7 @@ def evaluate(policy: PolicyNet, env: gym.Env, n_episodes: int, seed: int) -> tup
             ret += float(r)
             done = term or trunc
         returns.append(ret)
-    return returns, None
+    return returns, None, None
 
 
 def train(args, seed: int) -> None:
@@ -282,7 +310,8 @@ def train(args, seed: int) -> None:
 
     config = config_name(args)
     out = run_dir(LAB, config, seed)
-    save_config(out, {**vars(args), "seed": seed, "config": config})
+    save_config(out, {**vars(args), "seed": seed, "config": config,
+                      **(design_fingerprint() if args.env == "snake" else {})})
     set_global_seed(seed)
 
     env, eval_env = make_env(args), make_env(args)
@@ -299,16 +328,16 @@ def train(args, seed: int) -> None:
 
     writer = SummaryWriter(f"{tb_dir(LAB)}/{config}_s{seed}")
     steps, n_ep, next_eval = 0, 0, 0
-    eval_t, eval_r, eval_s = [], [], []
+    eval_t, eval_r, eval_s, eval_e = [], [], [], []
     t0 = time.time()
     print(f"\n== REINFORCE · {config} · seed={seed} · {args.steps:,} pasos ==")
 
     def do_eval():
-        rets, scores = evaluate(policy, eval_env, args.eval_episodes, seed=10_000 * (seed + 1))
+        rets, scores, ends = evaluate(policy, eval_env, args.eval_episodes, seed=10_000 * (seed + 1))
         eval_t.append(steps); eval_r.append(rets)
         if scores is not None:
-            eval_s.append(scores)
-        save_evaluations(out, eval_t, eval_r, scores=eval_s or None)
+            eval_s.append(scores); eval_e.append(ends)
+        save_evaluations(out, eval_t, eval_r, scores=eval_s or None, ends=eval_e or None)
         writer.add_scalar("eval/mean_reward", float(np.mean(rets)), steps)
         extra = ""
         if scores is not None:
@@ -354,7 +383,7 @@ def watch(args) -> None:
     obs_dim = int(np.prod(env.observation_space.shape))
     policy = PolicyNet(obs_dim, env.action_space.n, args.hidden)
     policy.load_state_dict(torch.load(args.watch))
-    frames, scores = [], []
+    frames, scores, ends = [], [], []
     with torch.no_grad():
         for ep in range(1 if args.gif else 3):
             obs, info = env.reset(seed=123 + ep)
@@ -365,9 +394,10 @@ def watch(args) -> None:
                 a = int(torch.argmax(policy(torch.as_tensor(obs, dtype=torch.float32))).item())
                 obs, _, term, trunc, info = env.step(a)
                 done = term or trunc
-            scores.append(info["score"])
+            scores.append(info["score"]); ends.append(info.get("fin"))
     env.close()
     print("Manzanas por partida:", scores)
+    print("Cómo acabó cada partida:", ends)
     if args.gif:
         import imageio
         imageio.mimsave(args.gif, frames, duration=0.08, loop=0)
@@ -457,6 +487,7 @@ def main():
     p.add_argument("--reward", default="sparse", choices=["sparse", "distance", "custom"])
     p.add_argument("--grid", type=int, default=12, help="tamaño del tablero del Snake")
     p.add_argument("--seeds", default="0", help="'0,1,2' o '0-4'")
+    p.add_argument("--tag", default=None, help="nombre de la iteración (carpeta de logs), p. ej. it03_peligro")
     p.add_argument("--steps", type=int, default=200_000, help="presupuesto de pasos de entorno")
     p.add_argument("--baseline", action="store_true", help="usa la red de valor como baseline")
     p.add_argument("--gamma", type=float, default=0.99)
