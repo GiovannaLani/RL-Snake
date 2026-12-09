@@ -208,6 +208,61 @@ Decidimos mantener la observación custom con danger y realizar la comparación 
 
 ---
 
+---
+
+## Iteración 5 · `it05_danger_abs`
+
+**Hipótesis.**
+En la it02 el peligro iba en ejes relativos a la cabeza (recto / un lado / otro lado), pero las
+acciones y `apple_dx/dy` son absolutas (0 izquierda, 1 derecha, 2 abajo, 3 arriba). La red tiene que
+combinar el one-hot de dirección con el peligro para saber qué acción es segura, y eso es difícil
+para una red pequeña. Creemos que esa desalineación explica la escalera diagonal y que el 91 % de
+las partidas de la it04 acaben por hambre. Si el peligro se da directamente por acción, la red
+podrá asociar cada salida con su peligro sin pasar por la dirección actual.
+
+**Cambio.**
+Una sola variable: la codificación del peligro. Pasa de 3 valores relativos a 4 valores absolutos,
+uno por acción (obs de 9 a 10 valores). Es un rasgo calculado que describe el estado y no recomienda
+ninguna acción. Sigue teniendo en cuenta paredes, cuerpo y que la cola libera su casilla si no se
+come. Se mantienen el baseline, la recompensa (sparse), las semillas y los hiperparámetros de la it04.
+La referencia válida es la **it04**, que también usa baseline.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --baseline --reward sparse --seeds 0,1 --steps 100000 --tag it05_danger_abs
+```
+
+**Predicción** (escrita antes de lanzar).
+Esperamos que el hambre baje y que las manzanas suban respecto a las 0,44 de la it02. Como la it05
+usa baseline, la comparación correcta es con la it04, así que en el resultado se compara contra
+ella (0,22 manzanas, 91 % hambre). Esperamos pocas muertes por pared.
+
+**Resultado.**
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it05_danger_abs | REINFORCE + baseline | custom | sparse | 2 | 100.156 | 3,69 | [0,98, 6,40] | 3,69 | 2 % | 13 % | 84 % | código de la observación |
+
+- Semilla 0: 0,05 → 1,00 → 0,55 → 12,30 → 6,35 manzanas en las evaluaciones. Con `--watch`: 4, 7, 11
+  manzanas; fin: cuerpo, hambre, hambre.
+- Semilla 1: 0,00 → 0,45 → 0,25 → 0,45 → 2,25. Con `--watch`: 5, 11, 4 manzanas; las tres acaban en hambre.
+
+Con respecto a la it04, las manzanas pasan de 0,22 a 3,69. Las muertes por pared bajan al 2 % y las
+de cuerpo suben del 2 % al 13 %. Antes ni siquiera llegaba a comer; ahora come entre 4 y 11 manzanas.
+El resultado es muy ruidoso: el IC es muy ancho y las dos semillas no se parecen. La semilla 0
+alcanza 12,3 y luego baja a 6,35, así que la política es inestable. La semilla 1 no despega hasta
+el final.
+
+**Decisión.**
+Se queda. Alinear el peligro con las acciones mejora mucho el resultado respecto a la it04 (una
+sola variable cambia: el código de la observación). Con 2 semillas y 100k pasos no se puede dar una
+cifra definitiva; esa saldrá de la confirmación con 5 semillas. No separamos cuánto del salto se
+debe al peligro absoluto y cuánto a su interacción con el baseline, porque no se probó sin baseline.
+
+El cuello de botella ha cambiado: ya come, pero 5 de 6 partidas acaban por hambre, probablemente
+porque da vueltas cuando la serpiente ya es larga. Siguiente: recompensa con shaping por distancia
+para romper esos bucles.
+
+---
+
 ## Iteración X · `it0X_...`
 
 **Hipótesis.**

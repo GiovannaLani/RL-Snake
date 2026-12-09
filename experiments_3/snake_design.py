@@ -47,7 +47,7 @@ class SnakeObservation(gym.ObservationWrapper):
     def __init__(self, env: gym.Env):
         super().__init__(env)
         # TODO 6: definid self.observation_space (spaces.Box con low, high, shape y dtype=np.float32).
-        self.observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(9,), dtype=np.float32)
+        self.observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(10,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         # TODO 6: construid la observación a partir de self.env.unwrapped (ignorad `obs` si queréis).
@@ -72,29 +72,14 @@ class SnakeObservation(gym.ObservationWrapper):
         candidate_moves = [(dx, dy), (-dy, dx),(dy, -dx)]
 
         danger = []
-
-        for move_x, move_y in candidate_moves:
-            next_x = head_x + move_x
-            next_y = head_y + move_y
-            next_cell = (next_x, next_y)
-
-            # Comprobar colisión con las paredes.
-            wall_collision = (next_x < 0 or next_x >= grid_size or next_y < 0 or next_y >= grid_size)
-
-            # Comprobar colisión con el cuerpo.
-            body = set(snake[1:])
-            body_collision = next_cell in body
-
-            # La cola se mueve si no se come una manzana.
-            # Entrar en su posición actual es legal en ese caso.
-            if next_cell == snake[-1] and next_cell != apple:
-                body_collision = False
-
-            if wall_collision or body_collision:
-                danger.append(1.0)
-            else:
-                danger.append(0.0)
-
+        for a in range(4):
+            mx, my = MOVES[a]
+            nx, ny = head_x + mx, head_y + my
+            wall = nx < 0 or nx >= grid_size or ny < 0 or ny >= grid_size
+            body = (nx, ny) in set(snake[1:])
+            if (nx, ny) == snake[-1] and (nx, ny) != apple:
+                body = False
+            danger.append(1.0 if (wall or body) else 0.0)
         result = np.array([*direction_vector, apple_dx, apple_dy, *danger], dtype=np.float32)
         return result
 
