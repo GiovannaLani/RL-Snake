@@ -111,4 +111,69 @@ agente ha aprendido a sobrevivir, pero no a comer. Siguiente: revisar la codific
 
 ---
 
-(Copiad la ficha para cada iteración nueva.)
+## Iteración 3 · `it03_custom_no_danger`
+
+**Hipótesis.**
+En la iteración anterior observamos que incluir el peligro inmediato en la observación redujo las muertes por pared del 100 % al 38 % y aumentó las manzanas por partida de 0,09 a 0,44.
+
+En esta iteración queremos comprobar cuánto aporta realmente esa información. Nuestra hipótesis es que, al eliminar los tres valores de danger, el agente tendrá más dificultades para evitar obstáculos, aumentarán las muertes por pared y disminuirá el número de manzanas conseguidas.
+
+**Cambio.**
+Una sola variable: eliminamos los tres valores de peligro (danger) de la observación custom.
+
+- Antes: 9 valores (4 de dirección, 2 de posición relativa de la manzana y 3 de peligro).
+- Ahora: 6 valores (4 de dirección y 2 de posición relativa de la manzana).
+Mantenemos el mismo algoritmo (REINFORCE), recompensa (sparse), semillas (0,1) y pasos (100.000).
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it03_custom_no_danger
+```
+
+**Predicción.**
+Esperamos que disminuyan las manzanas por partida respecto a las 0,44 de la iteración anterior. También esperamos que aumenten las muertes por pared y cuerpo, ya que el agente deja de recibir información sobre los movimientos que pueden provocar una colisión.
+
+**Resultado.**
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it03_custom_no_danger | REINFORCE | custom | sparse | 2 | 100.068 | 0,03 | [0,00, 0,05] | 0,03 | 50 % | 0 % | 50 % | código de la observación |
+
+Al visualizar el comportamiento del agente con --watch, observamos diferencias entre las dos semillas:
+
+- Semilla 0: la serpiente avanza repetidamente en diagonal hasta terminar chocando contra una pared. No parece aprender a corregir su trayectoria ni a evitar los límites del tablero.
+- Semilla 1: la serpiente permanece en la zona central del tablero dando vueltas en círculos, recorriendo repetidamente los cuadrados interiores. Aunque consigue mantenerse alejada de las paredes durante más tiempo, no consigue dirigirse eficazmente hacia la manzana y termina muriendo por hambre.
+
+Los resultados de evaluación muestran que la semilla 0 termina sus tres partidas por pared, mientras que la semilla 1 termina sus tres partidas por hambre.
+
+**Decisión.**
+La ablación demuestra que eliminar la información de peligro empeora considerablemente el rendimiento. Las manzanas por partida bajan de 0,44 a 0,03, lo que supone una reducción aproximada del 93 %.
+
+Además, observamos que el agente pierde la capacidad de evitar correctamente las paredes o de encontrar una trayectoria útil hacia la manzana. En una semilla se desplaza en diagonal hasta chocar y en la otra repite movimientos circulares en el centro del tablero hasta agotar el tiempo.
+
+Por tanto, concluimos que los tres valores de danger aportan información importante para el aprendizaje y ayudan al agente a evitar movimientos peligrosos. Decidimos mantenerlos en nuestra observación final.
+
+La siguiente iteración será estudiar el efecto de utilizar REINFORCE con y sin baseline, manteniendo el diseño de observación elegido.
+
+---
+
+## Iteración X · `it0X_...`
+
+**Hipótesis.**
+
+
+**Cambio.**
+
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it02_custom
+```
+
+**Predicción.**
+
+**Resultado.**
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+
+**Decisión.**
+
+---
