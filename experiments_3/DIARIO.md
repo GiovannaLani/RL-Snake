@@ -155,6 +155,59 @@ La siguiente iteración será estudiar el efecto de utilizar REINFORCE con y sin
 
 ---
 
+## Iteración 4 · `it04_baseline`
+
+**Hipótesis.**
+En las iteraciones anteriores hemos utilizado REINFORCE sin baseline. Este algoritmo puede presentar bastante variabilidad en sus actualizaciones, porque utiliza los retornos completos de los episodios para calcular cuánto deben reforzarse las acciones.
+
+Nuestra hipótesis es que añadir un baseline permitirá reducir esa variabilidad y conseguir un aprendizaje más estable. La red de valor estimará lo bueno que es cada estado y permitirá calcular una ventaja, comparando el retorno obtenido con el valor estimado.
+
+Esperamos que el agente consiga un aprendizaje más estable y que las diferencias entre semillas sean menores, aunque no necesariamente que consiga más manzanas.
+
+**Cambio.**
+Una sola variable: activamos el baseline mediante el argumento --baseline.
+
+Se incorpora una segunda red neuronal (ValueNet) que estima el valor de cada estado. La política se actualiza utilizando la ventaja:
+
+Aₜ = Gₜ − V(Sₜ)
+
+Mantenemos el mismo diseño de observación de la iteración 2 (custom con danger), la misma recompensa (sparse), el mismo algoritmo (REINFORCE), las mismas semillas y los mismos hiperparámetros.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --baseline --reward sparse --seeds 0,1 --steps 100000 --tag it04_baseline
+```
+
+**Predicción.**
+Esperamos que el baseline ayude a estabilizar el aprendizaje y reduzca las diferencias entre las semillas. También esperamos mantener o mejorar las 0,44 manzanas por partida obtenidas en la iteración 2.
+
+Sin embargo, no podemos asegurar que el rendimiento aumente, ya que el baseline también necesita aprender a estimar correctamente los valores de los estados y puede introducir errores durante el entrenamiento.
+
+**Resultado.**
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it04_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.273 | 0,22 | [0,12, 0,33] | 0,22 | 7 % | 2 % | 91 % | baseline, código de la observación |
+
+Al visualizar las dos semillas mediante --watch, observamos prácticamente el mismo comportamiento en ambas:
+- Semilla 0: la serpiente se mueve unas pocas casillas y después empieza a dar vueltas sobre sí misma repetidamente.
+- Semilla 1: presenta un comportamiento muy parecido. Se desplaza inicialmente, pero termina realizando movimientos circulares repetitivos.
+
+En las tres partidas de evaluación de cada semilla, el agente consigue 0 manzanas y todas terminan por hambre.
+
+Aunque durante el entrenamiento se observa cierta mejora, especialmente en la semilla 1, el comportamiento final no demuestra que haya aprendido a buscar las manzanas.
+
+**Decisión.**
+El baseline consigue reducir considerablemente las muertes por pared, pasando del 38 % al 7 %, y las muertes por cuerpo del 4 % al 2 %. Sin embargo, las muertes por hambre aumentan del 58 % al 91 %.
+
+Además, el número medio de manzanas por partida disminuye de 0,44 a 0,22. Esto indica que evitar las colisiones no es suficiente para conseguir que el agente aprenda a buscar comida.
+
+Las visualizaciones confirman este problema: ambas semillas terminan repitiendo movimientos circulares sin dirigirse hacia la manzana.
+
+Por tanto, en esta exploración de dos semillas, el baseline no mejora el rendimiento general, aunque sí parece ayudar a evitar las colisiones. No podemos concluir todavía que sea peor, porque necesitamos confirmarlo con cinco semillas.
+
+Decidimos mantener la observación custom con danger y realizar la comparación definitiva entre REINFORCE con y sin baseline utilizando cinco semillas y 200.000 pasos.
+
+---
+
 ## Iteración X · `it0X_...`
 
 **Hipótesis.**
