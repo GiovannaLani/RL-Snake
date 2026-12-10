@@ -206,3 +206,50 @@ pasos, como pide el diario. Lo que sí se mantiene como diagnóstico es que el h
 final dominante (84 %), igual que en la it03 y la it04. Siguiente paso: la ablación sobre la
 observación de la it02, que es la mejor configuración hasta ahora.
 
+## Iteración 6 · `it06_sin_direccion`
+
+**Hipótesis.** La dirección one-hot de la it02 es casi redundante: el peligro de ir en
+sentido contrario es siempre 1 (choca con el cuello), así que el agente ya puede inferir su
+dirección a partir de los 4 indicadores de peligro. Si es así, quitarla no debería
+empeorar el rendimiento y reduciría la observación de 10 a 6 dimensiones.
+
+**Cambio.** Ablación: observación custom sin la dirección one-hot (6 dimensiones: Δ manzana
+y 4 peligros). Sin baseline y con recompensa sparse. Base de comparación: it02.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it06_sin_direccion
+```
+
+**Predicción.** Las manzanas quedarán en torno a las de la it02 (entre 7 y 12), sin una
+caída clara, y la composición de finales será parecida (cuerpo ~50 %, hambre ~50 %). Si la
+dirección aportara de verdad, esperaría un aumento de las muertes por cuerpo, porque la
+serpiente no sabría hacia dónde se mueve y le costaría evitarse a sí misma. (Escribid
+vuestra propia predicción antes de lanzar.)
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it06_sin_direccion | REINFORCE | custom | sparse | 2 | 100.259 | 1,75 | [1,17, 2,33] | 1,75 | 1 % | 4 % | 95 % | baseline, código de la observación |
+
+La base de comparación es la it02 (10 dimensiones, sparse, sin baseline); la fila marca
+"baseline" solo porque `diario.py` compara con la it05. El único cambio real es quitar la
+dirección one-hot (10 → 6 dimensiones, y se quitan también las casillas libres de la it03,
+que ya se habían descartado).
+
+Frente a la it02 (9,48 manzanas), la it06 cae a 1,75, y los ICs no se solapan
+([6,82, 12,13] frente a [1,17, 2,33]). El hambre sube del 49 % al 95 % y el cuerpo baja del
+50 % al 4 %. Con `--watch`, las seis partidas acaban en hambre (seed 0: [1, 4, 0]; seed 1:
+[1, 3, 1]). Ambas semillas se comportan igual, lo que apunta a un efecto real y no a ruido.
+
+**Decisión.** La hipótesis (la dirección es redundante con el peligro) queda refutada: el
+rasgo aporta mucho y se mantiene. Hipótesis sobre por qué, sin comprobar: los 4 indicadores
+de peligro marcan el cuello, pero si además hay una pared o parte del cuerpo al lado, el
+agente no puede saber cuál de los dos unos es el cuello, y sin saber hacia dónde se mueve le
+cuesta mantener un rumbo hacia la manzana, así que acaba en bucles hasta el hambre. Hay
+una cautela: con 2 semillas, la it02 pudo ser una ejecución favorable (las it04 y it05, con
+la misma observación, quedaron en 3,7–4,9), por lo que 9,48 puede sobrestimar el valor real
+del diseño it02. La ablación indica una dirección clara, pero el tamaño del efecto hay
+que confirmarlo con 5 semillas. Siguiente paso: volver a la observación de la it02 y atacar
+la varianza con un hiperparámetro.
+
