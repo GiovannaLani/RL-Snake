@@ -47,7 +47,7 @@ class SnakeObservation(gym.ObservationWrapper):
     def __init__(self, env: gym.Env):
         super().__init__(env)
         # TODO 6: definid self.observation_space (spaces.Box con low, high, shape y dtype=np.float32).
-        self.observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(6,), dtype=np.float32)
+        self.observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(10,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         # TODO 6: construid la observación a partir de self.env.unwrapped (ignorad `obs` si queréis).
@@ -80,7 +80,7 @@ class SnakeObservation(gym.ObservationWrapper):
             if (nx, ny) == snake[-1] and (nx, ny) != apple:
                 body = False
             danger.append(1.0 if (wall or body) else 0.0)
-        result = np.array([apple_dx, apple_dy, *danger], dtype=np.float32)
+        result = np.array([*direction_vector, apple_dx, apple_dy, *danger], dtype=np.float32)
         return result
 
 

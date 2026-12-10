@@ -253,3 +253,51 @@ del diseño it02. La ablación indica una dirección clara, pero el tamaño del 
 que confirmarlo con 5 semillas. Siguiente paso: volver a la observación de la it02 y atacar
 la varianza con un hiperparámetro.
 
+
+## Iteración 7 · `it07_lote32`
+
+**Hipótesis.** Con el mismo diseño, la it02 y la it05 acabaron en 9,5 y 3,7 manzanas, y las
+curvas suben y bajan entre evaluaciones. Creo que el gradiente de REINFORCE con 8 partidas
+por actualización es demasiado ruidoso. Con 32 partidas por lote, el gradiente promedia más
+trayectorias y las curvas deberían ser más estables.
+
+**Cambio.** `--batch-episodes 32` (antes 8; las demás opciones iguales). Observación de 10
+dimensiones, recompensa sparse, sin baseline. Base de comparación: it02. Matiz: con el
+mismo presupuesto de pasos, el lote de 32 hace unas 4 veces menos actualizaciones.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --batch-episodes 32 --seeds 0,1 --steps 100000 --tag it07_lote32
+```
+
+**Predicción.** (A completar antes de lanzar.) Mi apuesta: curvas más suaves y semillas más
+parecidas entre sí, pero con menos actualizaciones el aprendizaje será más lento, así que
+a 100k pasos las manzanas serán similares o algo menores que en la it02 (entre 4 y 9). Si
+fuera mejor, sería porque el ruido era el principal problema.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it07_lote32 | REINFORCE | custom | sparse | 2 | 100.588 | 1,84 | [0,37, 3,32] | 1,84 | 0 % | 4 % | 96 % | código de la observación, partidas por lote |
+
+La base de comparación es la it02: la fila marca "código de la observación" porque
+`diario.py` compara con la it06, y yo restauré la observación de 10 dimensiones. El único
+cambio real respecto a la it02 es `--batch-episodes 32` (antes 8).
+
+Frente a la it02 (9,48 manzanas), la it07 baja a 1,84 y el hambre sube del 49 % al 96 %.
+Las dos semillas divergen: la seed 0 se queda en 0,35–0,65 manzanas durante todo el
+entrenamiento y con `--watch` da vueltas sobre sí misma ([0, 0, 1], hambre ×3); la seed 1
+despega a partir de los 50k (4,95 a los 75k y 4,35 al final) y ve [2, 6, 4]. El IC es muy
+ancho ([0,37, 3,32]) y las curvas no son más estables: la mejora esperada en la
+estabilidad no aparece.
+
+**Decisión.** La hipótesis (un lote mayor reduce el ruido y estabiliza) no se confirma, pero
+tampoco se puede descartar la idea de fondo, porque el cambio mezcla dos efectos: a igual
+número de pasos, el lote de 32 hace unas 4 veces menos actualizaciones, y es
+probable que lo que veo sea aprendizaje más lento y no más ruido. La seed 1 "despega" tarde,
+lo que encaja con eso. Por tanto, se descarta lote 32 con este presupuesto. Esto sugiere
+probar el sentido contrario (lote más pequeño, más actualizaciones) para comprobar si el
+límite es la velocidad de aprendizaje. Además, la seed 0 repite un recorrido cerrado: la
+observación no tiene memoria y en evaluación se usa `argmax`, de modo que un ciclo es un
+punto fijo de la política y acaba en hambre. Esto encaja con que el hambre domine en todas
+las iteraciones (84–100 % desde la it03).
