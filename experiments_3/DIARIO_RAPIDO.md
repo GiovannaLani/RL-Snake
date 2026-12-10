@@ -161,3 +161,48 @@ sigue saliendo más barato que arriesgarse. Lo que más llama la atención es la
 entre semillas y entre evaluaciones: en la it02 las dos semillas llegaron a 12–15 y aquí a
 9 y 4. Eso apunta al ruido del gradiente de REINFORCE vanilla como siguiente cuello de
 botella. La siguiente iteración usa baseline para reducir esa varianza.
+
+## Iteración 5 · `it05_baseline`
+
+**Hipótesis.** En las it02–it04 las curvas son muy irregulares: las semillas divergen y una
+misma semilla sube y baja entre evaluaciones. Creo que el cuello de botella actual es la
+varianza del gradiente de REINFORCE, porque G_t de partidas muy distintas se usa sin
+referencia. Un baseline v̂(s) resta lo que ya se espera de cada estado y debería hacer las
+actualizaciones más estables.
+
+**Cambio.** Solo `--baseline` (red de valor, ventaja normalizada en el lote). El resto igual
+que la it02: obs custom de 10 dimensiones y recompensa sparse. Base de comparación: it02.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --baseline --seeds 0,1 --steps 100000 --tag it05_baseline
+```
+
+**Predicción.** Las manzanas serán iguales o algo mayores que en la it02 (entre 10 y 18), y
+sobre todo con curvas menos irregulares entre evaluaciones y entre semillas. No espero que
+el hambre desaparezca, porque el baseline reduce la varianza pero no cambia qué se premia.
+(Ajustadlo a lo que de verdad esperéis y escribidlo antes de lanzar.)
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it05_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.156 | 3,69 | [0,98, 6,40] | 3,69 | 2 % | 13 % | 84 % | baseline, recompensa |
+
+La base de comparación es la it02 (misma observación y recompensa sparse); la fila marca
+"recompensa" solo porque `diario.py` compara con la it04. El único cambio real es `--baseline`.
+
+Frente a la it02 (9,48 manzanas), la it05 baja a 3,69 y el hambre sube de 49 % a 84 %. Las
+dos semillas se comportan de forma muy distinta: la seed 0 llega a 12,30 manzanas a los 75k y
+vuelve a 6,35 a los 100k; la seed 1 apenas aprende (0,25–0,45 hasta los 75k y 2,25 al final).
+Con `--watch`: seed 0 [4, 7, 11] (cuerpo, hambre, hambre) y seed 1 [5, 11, 4] (hambre ×3).
+El IC es muy ancho ([0,98, 6,40]). Las curvas siguen siendo irregulares, así que el
+baseline no ha estabilizado el entrenamiento en este presupuesto.
+
+**Decisión.** La hipótesis (el baseline reduciría la varianza y estabilizaría las curvas) no
+se confirma con 2 semillas y 100k pasos, pero tampoco se puede dar por refutada: la seed 1
+sigue en la fase lenta de aprendizaje y la diferencia con la it02 cabe dentro del ruido.
+El baseline no se descarta; la comparación con y sin baseline se hará con 5 semillas y 200k
+pasos, como pide el diario. Lo que sí se mantiene como diagnóstico es que el hambre es el
+final dominante (84 %), igual que en la it03 y la it04. Siguiente paso: la ablación sobre la
+observación de la it02, que es la mejor configuración hasta ahora.
+
