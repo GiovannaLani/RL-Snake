@@ -35,3 +35,44 @@ y queda muy por debajo del 1–2 de referencia.
 las muertes son por pared, así que el cuello de botella no es el cuerpo ni el hambre, sino
 que el agente no percibe el peligro inminente. La siguiente iteración le da esa información
 directamente (peligro en las 4 direcciones) manteniendo la recompensa sparse.
+
+## Iteración 2 · `it02_peligro`
+
+**Hipótesis.** En la it01 el 100 % de las partidas acabó en pared: el agente no sabe cuándo
+la casilla siguiente es mortal. Si la observación le da un indicador de peligro por cada
+acción (en el mismo orden que las acciones del entorno), más la dirección actual y el Δ a
+la manzana (10 valores en total), debería evitar chocar con la pared.
+
+**Cambio.** Observación `custom` de 10 dimensiones: dirección one-hot (4), Δ a la manzana
+normalizado (2) y peligro de cada una de las 4 acciones (4). Rasgos calculados declarados:
+peligro inmediato (pared o cuerpo, sin contar la cola, que se mueve). Recompensa sparse sin
+cambios.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it02_peligro
+```
+
+**Predicción.** Subirán las manzanas, hasta unas 3–6 por partida. La pared dejará de ser
+casi el único final y aparecerán cuerpo y hambre, porque con peligro inmediato la serpiente
+ya no va derecha al borde pero sigue sin planificar. REINFORCE vanilla sigue siendo muy
+ruidoso con 2 semillas. (Ajustad estos números a lo que de verdad esperéis.)
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it02_peligro | REINFORCE | custom | sparse | 2 | 100.726 | 9,48 | [6,82, 12,13] | 9,48 | 1 % | 50 % | 49 % | obs |
+
+Frente a la it01 (0,09 manzanas, 100 % pared), el agente pasa a ~9,5 manzanas y la pared
+casi desaparece (1 %). En la última evaluación, las semillas llegan a 12,45 y 15,45
+manzanas. Con `--watch`: seed 0 [4, 18, 31] (hambre, cuerpo, cuerpo) y seed 1 [24, 6, 32]
+(cuerpo ×3). La serpiente come, pero no va a la manzana por el camino más directo: da
+vueltas. Las curvas de `eval/mean_score` siguen subiendo a los 100k pasos, así que no
+han convergido. Con 2 semillas hay mucha dispersión (IC amplio).
+
+**Decisión.** Se queda: la observación con peligro inmediato es la mejor hasta ahora y
+confirma el diagnóstico de la it01 (el cuello de botella era no ver el peligro). El
+cuello de botella nuevo cambia de naturaleza: el 99 % de las partidas acaba por cuerpo
+(50 %) o hambre (49 %). La serpiente ve la casilla de al lado, pero no ve el espacio que
+le queda: cuando crece, se encierra en su propio cuerpo, o entra en un bucle (política
+determinista en evaluación, sin memoria) hasta que se agota el hambre. Siguiente
+iteración: darle el número de casillas libres en cada dirección.
