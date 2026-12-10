@@ -115,3 +115,49 @@ queda refutada. Hipótesis sobre por qué: con recompensa sparse, acabar por ham
 morir vale −1, así que con una observación que facilita no morir, el agente converge a
 bucles seguros que no comen. Esto apunta a la recompensa y no a la observación. Siguiente
 paso: partir de la observación de la it02 y atacar el hambre con una penalización por paso.
+
+## Iteración 4 · `it04_penalizacion`
+
+**Hipótesis.** En la it02 el 49 % de las partidas acababa por hambre, y en la it03 el 100 %.
+Con recompensa sparse, acabar por hambre vale 0 y no hay ningún incentivo para ir
+directamente a la manzana: dar vueltas seguras cuesta lo mismo que comer rápido. Si cada
+paso cuesta una pequeña penalización, las vueltas dejan de ser gratis y el agente debería
+comer antes y evitar los bucles.
+
+**Cambio.** Recompensa `custom`: sparse − 0,001 por paso (`SnakeReward`, `step_penalty=0.001`).
+Observación de 10 dimensiones (la de la it02, tras descartar las casillas libres de la it03).
+Base de comparación: it02. Con 144 pasos de hambre la penalización acumulada es −0,144, bastante
+menos que el −1 de morir, así que no debería hacer atractivo el suicidio.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward custom --seeds 0,1 --steps 100000 --tag it04_penalizacion
+```
+
+**Predicción.** Escrita después de lanzar, y debe constar así. Lo que razonaba: la columna
+de hambre bajaría respecto a la it02 (de 49 % a menos de 30 %) y las manzanas subirían algo,
+hasta unas 10–13. Resultado real: el hambre subió a 86 % y las manzanas bajaron a 4,90.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it04_penalizacion | REINFORCE | custom | custom | 2 | 100.123 | 4,90 | [4,62, 5,18] | 4,90 | 1 % | 13 % | 86 % | recompensa, código de la observación |
+
+La base de comparación es la it02 (obs de 10 dimensiones, sparse), no la it03: la fila marca
+"código de la observación" porque volví a la observación de 10 dimensiones, así que el único
+cambio real respecto a la it02 es la penalización de 0,001 por paso.
+
+Frente a la it02 (9,48 manzanas), la it04 baja a 4,90. Cuerpo baja de 50 % a 13 %, pero
+hambre sube de 49 % a 86 %. Con `--watch`: seed 0 [3, 13, 18] (hambre, pared, cuerpo) y
+seed 1 [9, 1, 1] (hambre ×3). Las curvas son muy irregulares: la seed 1 sube a 6,95
+manzanas a los 50k y vuelve a 2,75 a los 75k. El IC de la tabla es estrecho porque solo hay
+2 semillas, y no hay que fiarse de él.
+
+**Decisión.** Se descarta: la hipótesis (la penalización por paso reduciría el hambre) queda
+refutada, ya que el hambre sube. Observación común con la it03: cuando la política aprende
+a evitar morir, las muertes por cuerpo se convierten en hambre. Además, 144 pasos de
+penalización suman −0,144, mucho menos que el −1 de morir, así que seguir dando vueltas
+sigue saliendo más barato que arriesgarse. Lo que más llama la atención es la variabilidad
+entre semillas y entre evaluaciones: en la it02 las dos semillas llegaron a 12–15 y aquí a
+9 y 4. Eso apunta al ruido del gradiente de REINFORCE vanilla como siguiente cuello de
+botella. La siguiente iteración usa baseline para reducir esa varianza.
