@@ -76,3 +76,42 @@ cuello de botella nuevo cambia de naturaleza: el 99 % de las partidas acaba por 
 le queda: cuando crece, se encierra en su propio cuerpo, o entra en un bucle (política
 determinista en evaluación, sin memoria) hasta que se agota el hambre. Siguiente
 iteración: darle el número de casillas libres en cada dirección.
+
+
+## Iteración 3 · `it03_libres`
+
+**Hipótesis.** En la it02 el 99 % de las partidas acaba por cuerpo (50 %) o hambre (49 %).
+La observación solo dice si la casilla siguiente es mortal, no cuánto espacio queda en cada
+dirección. Con la serpiente más larga, se mete en callejones sin salida o entra en bucles.
+Si ve cuántas casillas libres hay en línea recta en cada dirección, podrá evitarlos.
+
+**Cambio.** Observación custom de 14 dimensiones: las 10 de la it02 más 4 valores con el
+número de casillas libres en línea recta en cada dirección (normalizado por el tamaño del
+tablero). Rasgo calculado declarado: casillas libres por dirección (sin contar la cola).
+Recompensa sparse sin cambios.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it03_libres
+```
+
+**Predicción.** Las manzanas subirán de ~9,5 a algo entre 12 y 18. El porcentaje de
+muertes por cuerpo bajará de forma clara. Creo que el hambre bajará menos, porque las
+vueltas pueden deberse a la falta de incentivo para ir directo y no solo a no ver
+el espacio. (Ajustad los números a lo que de verdad esperéis.)
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it03_libres | REINFORCE | custom | sparse | 2 | 100.053 | 0,54 | [0,37, 0,72] | 0,54 | 0 % | 0 % | 100 % | código de la observación |
+
+Las manzanas bajan de 9,48 (it02) a 0,54 y todas las partidas acaban por hambre. Con
+`--watch`, ambas semillas repiten un recorrido de ida y vuelta sin ir a la manzana.
+Comprobé la observación en el estado inicial y los valores son los esperados, así que no es
+un error de implementación.
+
+**Decisión.** Se descarta: la hipótesis (las casillas libres reducirían cuerpo y hambre)
+queda refutada. Hipótesis sobre por qué: con recompensa sparse, acabar por hambre vale 0 y
+morir vale −1, así que con una observación que facilita no morir, el agente converge a
+bucles seguros que no comen. Esto apunta a la recompensa y no a la observación. Siguiente
+paso: partir de la observación de la it02 y atacar el hambre con una penalización por paso.
