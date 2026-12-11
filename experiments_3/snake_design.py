@@ -41,17 +41,13 @@ class SnakeObservation(gym.ObservationWrapper):
       - ¿Cómo sabe si el siguiente paso en cada dirección es mortal?
       - ¿Qué tamaño de observación es razonable para una red pequeña?
 
-    Además del peligro inmediato, incluye el número normalizado de casillas vacías
-    en línea recta en cada dirección (izquierda, derecha, abajo, arriba). Así, la
-    observación custom tiene 14 dimensiones; los conteos se dividen por grid_size y
-    se detienen en el cuerpo o el borde (la cola cuenta como ocupada).
     Regla: describe el estado, no recomiendes acciones (ver la cabecera del fichero).
     """
 
     def __init__(self, env: gym.Env):
         super().__init__(env)
         # TODO 6: definid self.observation_space (spaces.Box con low, high, shape y dtype=np.float32).
-        self.observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(14,), dtype=np.float32)
+        self.observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(10,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         # TODO 6: construid la observación a partir de self.env.unwrapped (ignorad `obs` si queréis).
@@ -86,22 +82,8 @@ class SnakeObservation(gym.ObservationWrapper):
                 body = False
             danger.append(1.0 if (wall or body) else 0.0)
 
-        free_space = []
-        for mx, my in MOVES.values():
-            x, y = head_x, head_y
-            free_cells = 0
-            while True:
-                x += mx
-                y += my
-                if x < 0 or x >= grid_size or y < 0 or y >= grid_size:
-                    break
-                if (x, y) in body_cells:
-                    break
-                free_cells += 1
-            free_space.append(free_cells / grid_size)
-
         result = np.array(
-            [*direction_vector, apple_dx, apple_dy, *danger, *free_space],
+            [*direction_vector, apple_dx, apple_dy, *danger],
             dtype=np.float32,
         )
         return result
@@ -232,17 +214,6 @@ def check_design(obs: str, reward: str, grid_size: int = 12) -> None:
     assert isinstance(env.observation_space, spaces.Box), "la observación debe ser un spaces.Box"
     assert o.dtype == np.float32, f"la observación debe ser float32, no {o.dtype}"
     assert o.shape == env.observation_space.shape, f"forma {o.shape} ≠ observation_space {env.observation_space.shape}"
-    if obs == "custom" and grid_size >= 4:
-        game = env.unwrapped
-        center = grid_size // 2
-        game.snake = [(center, center), (center - 1, center), (center - 2, center)]
-        game.apple = (grid_size - 1, grid_size - 1)
-        expected = np.array(
-            [0, grid_size - 1 - center, grid_size - 1 - center, center],
-            dtype=np.float32,
-        ) / grid_size
-        assert np.allclose(env.observation(o)[-4:], expected), "los conteos de espacio libre no coinciden"
-        o, _ = env.reset(seed=0)
     done, steps = False, 0
     while not done:
         o, r, term, trunc, info = env.step(env.action_space.sample())
