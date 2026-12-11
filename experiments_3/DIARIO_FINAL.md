@@ -804,6 +804,44 @@ porque las recompensas son distintas.
 
 ---
 
+## Iteración 18 · `it18_distance_005`
+
+**Hipótesis.** En it16, `distance` mantuvo las manzanas pero el 74 % de las partidas acabó por
+cuerpo. Reducir a la mitad la intensidad del shaping podría conservar parte de la señal que
+guía hacia la manzana y reducir esos choques; cabe esperar que el hambre aumente algo.
+
+**Cambio.** Solo la intensidad del shaping `distance`: de ±0,1 a ±0,05 en `snake_env.py`.
+Se mantienen la observación custom de 10 dimensiones, REINFORCE sin baseline y los demás
+parámetros. La recompensa por comer (+1) y por morir (−1) no cambia. La intensidad se cambió
+directamente en el código y no queda registrada en `config.json`.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward distance --seeds 0,1 --steps 100000 --tag it18_distance_005
+```
+
+**Predicción.** Escrita antes de lanzar. Esperaba mantener las manzanas cerca de los resultados
+de it16/it17, reducir los finales por cuerpo respecto a it16 y aceptar un posible aumento del
+hambre.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| it18_distance_005 | REINFORCE | custom | distance (0,05) | 2 | 100.212 | 6,63 | [6,28, 6,98] | 6,63 | 0 % | 62 % | 38 % |
+
+La tabla usa la media de las últimas 3 evaluaciones por semilla. Por semilla: s0 6,98 y s1
+6,28 manzanas, frente a 10,17 y 8,33 en it15, respectivamente. La media baja de 9,25 a
+6,63; los finales por cuerpo bajan de 86 % a 62 %, mientras que los finales por hambre suben
+de 13 % a 38 %. La predicción se cumple en las causas de finalización, pero no en las
+manzanas. Son solo 2 semillas, así que el resultado es exploratorio.
+
+**Decisión.** No adoptar todavía la intensidad 0,05: reduce los choques por cuerpo, pero
+también baja las manzanas en ambas semillas y aumenta el hambre. Si se quisiera confirmar
+este compromiso, haría falta una evaluación con más semillas; no se comparan los retornos
+porque cambia la recompensa.
+
+---
+
 # Síntesis
  
 - **Lo único que movió las manzanas de forma clara fue la observación** (it01 → it02: de 0,09
@@ -811,6 +849,8 @@ porque las recompensas son distintas.
 - **En la comparación emparejada it16–it17, `distance` y `sparse` obtienen medias similares**
   (9,55 y 9,09 manzanas; IC solapados). `Distance` reduce el hambre (26 % frente a 59 %),
   pero aumenta los finales por cuerpo (74 % frente a 39 %); no hay una mejora global clara.
+- **Bajar la intensidad de `distance` a 0,05** (it18) redujo los finales por cuerpo (62 %),
+  pero las manzanas bajaron a 6,63 y el hambre subió a 38 %. Es exploratorio: solo 2 semillas.
 - **Sin efecto medible o peor:** casillas libres (it03), penalización por paso (it04),
   baseline (it05 y confirmación con 5 semillas), lote 32 y lote 4, lr 3e-4 y 3e-3, γ y red
   de 128 neuronas.
@@ -851,6 +891,7 @@ fila anterior de la tabla (orden alfabético), no con la base real de cada ficha
 | it15_recompensa_distance | REINFORCE | custom | distance | 2 | 100.001 | 9,25 | [8,33, 10,17] | 9,25 | 1 % | 86 % | 13 % | recompensa, neuronas |
 | it16_distance_confirm | REINFORCE | custom | distance | 5 | 200.372 | 9,55 | [8,38, 10,74] | 9,57 | 0 % | 74 % | 26 % | pasos |
 | it17_sparse_control | REINFORCE | custom | sparse | 5 | 200.236 | 9,09 | [4,88, 12,61] | 10,14 | 3 % | 39 % | 59 % | recompensa |
+| it18_distance_005 | REINFORCE | custom | distance (0,05) | 2 | 100.212 | 6,63 | [6,28, 6,98] | 6,63 | 0 % | 62 % | 38 % | recompensa, intensidad |
 | itX_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 15,59 | [14,92, 16,16] | 15,70 | 0 % | 100 % | 0 % | algoritmo, pasos |
 | itX_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,08 | [21,29, 22,86] | 22,19 | 0 % | 100 % | 0 % | algoritmo |
 | screen_lr_0003 | REINFORCE | custom | sparse | 2 | 100.273 | 0,72 | [0,55, 0,90] | 0,72 | 1 % | 1 % | 98 % | algoritmo, pasos |

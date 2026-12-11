@@ -24,7 +24,7 @@ Observación por defecto ("original"), normalizada:
 
 Recompensa (reward_mode):
     "sparse"    +1 al comer, −1 al morir, 0 en el resto
-    "distance"  "sparse" + shaping: +0,1 si se acerca a la manzana, −0,1 si se aleja
+    "distance"  "sparse" + shaping: +0,05 si se acerca a la manzana, −0,05 si se aleja
 
 Estado accesible para diseñar observaciones y recompensas propias (env.unwrapped):
     snake (lista de casillas (x, y), la cabeza primero) · apple · direction · grid_size
@@ -115,7 +115,7 @@ class SnakeEnv(gym.Env):
             reward = 0.0
             self.steps_since_apple += 1
             if self.reward_mode == "distance":
-                reward += 0.1 if self._apple_distance() < old_dist else -0.1
+                reward += 0.05 if self._apple_distance() < old_dist else -0.05
             truncated = self.steps_since_apple >= self.max_hunger
             if truncated:
                 self.end_reason = "hambre"
