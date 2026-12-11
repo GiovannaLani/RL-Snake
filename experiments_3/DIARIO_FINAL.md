@@ -842,6 +842,49 @@ porque cambia la recompensa.
 
 ---
 
+## Iteración 19 · `it19_espacio_libre_distance`
+
+**Hipótesis.** En it16, con recompensa `distance`, el 74 % de las partidas acabó por cuerpo.
+La observación custom indica el peligro inmediato, pero no cuánto espacio hay más allá.
+Añadir el número de casillas vacías en línea recta por dirección podría ayudar a anticipar
+callejones sin salida. Esta observación ya se probó en it03 con recompensa sparse y no
+funcionó; it19 comprueba si el shaping `distance` cambia ese resultado.
+
+**Cambio.** Solo la observación: de 10 a 14 dimensiones. Se añaden cuatro conteos de casillas
+vacías en línea recta, en orden izquierda, derecha, abajo y arriba, normalizados por el tamaño
+del tablero. Se detienen en el cuerpo o el borde; la cola se considera ocupada. Se mantienen
+recompensa `distance` con intensidad ±0,1, REINFORCE sin baseline y los demás parámetros.
+
+**Predicción.** Esperamos reducir los finales por cuerpo respecto al 74 % de it16 y mantener
+las manzanas alrededor de 9,5 por partida. Si las manzanas caen o vuelve a dominar el hambre,
+no se conservará el rasgo sin más pruebas.
+
+**Comando de exploración.** Las semillas 2 y 3 permiten comparar con las evaluaciones de
+100 000 pasos de it16:
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward distance --seeds 2,3 --steps 100000 --tag it19_espacio_libre_distance
+```
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| it19_espacio_libre_distance | REINFORCE | custom (14D) | distance | 2 | 100.358 | 4,40 | [3,98, 4,82] | 4,40 | 0 % | 22 % | 78 % |
+
+La tabla usa la media de las últimas 3 evaluaciones por semilla. Por semilla: s2 4,82 y s3
+3,98 manzanas. En una comparación emparejada hasta 100 000 pasos con it16 (observación de
+10 dimensiones), las manzanas bajan de 7,82 a 4,40; los finales por cuerpo bajan de 73 % a
+22 %, pero el hambre sube de 27 % a 78 %. Ambas semillas muestran menos manzanas con la
+observación de 14 dimensiones. La predicción de mantener ~9,5 manzanas no se cumple.
+
+**Decisión.** No conservar esta observación con `distance` por ahora: reduce los choques con
+el cuerpo, pero provoca muchas más partidas por hambre y menos manzanas. Es una exploración
+de solo 2 semillas; el resultado tampoco justifica descartar la observación en otros diseños
+de recompensa.
+
+---
+
 # Síntesis
  
 - **Lo único que movió las manzanas de forma clara fue la observación** (it01 → it02: de 0,09
@@ -851,6 +894,8 @@ porque cambia la recompensa.
   pero aumenta los finales por cuerpo (74 % frente a 39 %); no hay una mejora global clara.
 - **Bajar la intensidad de `distance` a 0,05** (it18) redujo los finales por cuerpo (62 %),
   pero las manzanas bajaron a 6,63 y el hambre subió a 38 %. Es exploratorio: solo 2 semillas.
+- **El espacio libre con `distance`** (it19) redujo el cuerpo a 22 %, pero las manzanas
+  bajaron a 4,40 y el hambre subió a 78 % frente a it16 a 100k; no se conserva por ahora.
 - **Sin efecto medible o peor:** casillas libres (it03), penalización por paso (it04),
   baseline (it05 y confirmación con 5 semillas), lote 32 y lote 4, lr 3e-4 y 3e-3, γ y red
   de 128 neuronas.
@@ -892,6 +937,7 @@ fila anterior de la tabla (orden alfabético), no con la base real de cada ficha
 | it16_distance_confirm | REINFORCE | custom | distance | 5 | 200.372 | 9,55 | [8,38, 10,74] | 9,57 | 0 % | 74 % | 26 % | pasos |
 | it17_sparse_control | REINFORCE | custom | sparse | 5 | 200.236 | 9,09 | [4,88, 12,61] | 10,14 | 3 % | 39 % | 59 % | recompensa |
 | it18_distance_005 | REINFORCE | custom | distance (0,05) | 2 | 100.212 | 6,63 | [6,28, 6,98] | 6,63 | 0 % | 62 % | 38 % | recompensa, intensidad |
+| it19_espacio_libre_distance | REINFORCE | custom (14D) | distance | 2 | 100.358 | 4,40 | [3,98, 4,82] | 4,40 | 0 % | 22 % | 78 % | código de la observación, intensidad distance |
 | itX_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 15,59 | [14,92, 16,16] | 15,70 | 0 % | 100 % | 0 % | algoritmo, pasos |
 | itX_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,08 | [21,29, 22,86] | 22,19 | 0 % | 100 % | 0 % | algoritmo |
 | screen_lr_0003 | REINFORCE | custom | sparse | 2 | 100.273 | 0,72 | [0,55, 0,90] | 0,72 | 1 % | 1 % | 98 % | algoritmo, pasos |
