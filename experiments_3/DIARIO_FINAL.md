@@ -740,7 +740,7 @@ la recompensa sparse.
 **Cambio.** Confirmación de la misma configuración `distance` de la it15; se amplía el
 presupuesto a 200 000 pasos y se usan las semillas 2–6. La observación custom de 10
 dimensiones y REINFORCE sin baseline se mantienen. Aún no se había ejecutado el control
-`sparse` con esas mismas semillas y pasos.
+`sparse` con esas mismas semillas y pasos al lanzar it16.
 
 ```
 python experiments_3/lab_3_3_reinforce.py --obs custom --reward distance --seeds 2-6 --steps 200000 --tag it16_distance_confirm
@@ -760,15 +760,47 @@ s3 8,97 · s4 7,38 · s5 11,67 · s6 9,75 manzanas. El promedio de 9,55 confirma
 de manzanas de it15 (9,25) se mantiene; el hambre queda en 26 % y el 74 % acaba por cuerpo.
 El resultado es compatible con la hipótesis, pero falta compararlo directamente con sparse:
 it02 usó solo 2 semillas y 100 000 pasos, por lo que no es el control emparejado de esta
-confirmación.
+confirmación. Ese control se ejecutó después como it17.
 
 **Decisión.** `distance` mantiene alrededor de 9,5 manzanas en cinco semillas, pero el cuerpo
-sigue siendo la causa dominante de finalización. Es una candidata, no una final demostrada.
-El siguiente paso es ejecutar el control sparse con las mismas semillas y pasos:
+sigue siendo la causa dominante de finalización. Para decidir si la señal direccional aporta
+una mejora frente a sparse, se ejecutó el control emparejado it17.
+
+---
+
+## Iteración 17 · `it17_sparse_control`
+
+**Hipótesis.** Comparar la recompensa sparse con `distance` manteniendo idénticas las semillas
+2–6, el presupuesto de 200 000 pasos, la observación custom de 10 dimensiones y REINFORCE sin
+baseline. Si `distance` aporta una señal útil, debería reducir los finales por hambre sin
+perder manzanas.
+
+**Cambio.** Solo la recompensa respecto a it16: `distance` → `sparse`. Este es el control
+emparejado de it16.
 
 ```
 python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 2-6 --steps 200000 --tag it17_sparse_control
 ```
+
+**Predicción.** No se registró una predicción cuantitativa previa al lanzamiento.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| it17_sparse_control | REINFORCE | custom | sparse | 5 | 200.236 | 9,09 | [4,88, 12,61] | 10,14 | 3 % | 39 % | 59 % |
+
+La tabla usa la media de las últimas 3 evaluaciones de cada semilla. Por semilla: s2 1,37 ·
+s3 11,92 · s4 11,87 · s5 6,65 · s6 13,67 manzanas. Frente a it16 (`distance`), sparse
+obtiene 9,09 frente a 9,55 manzanas; los intervalos se solapan y el resultado cambia mucho
+según la semilla. `Distance` reduce los finales por hambre (26 % frente a 59 %), pero aumenta
+los finales por cuerpo (74 % frente a 39 %). Las paredes representan 0 % con distance y 3 %
+con sparse.
+
+**Decisión.** La comparación emparejada apoya que `distance` desplaza finales por hambre
+hacia choques con el cuerpo, pero no muestra una mejora clara en manzanas. No hay un ganador
+global: depende de qué causa de finalización se quiera priorizar. El retorno no se compara
+porque las recompensas son distintas.
 
 ---
 
@@ -776,9 +808,9 @@ python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --seeds 2
  
 - **Lo único que movió las manzanas de forma clara fue la observación** (it01 → it02: de 0,09
   a ~10), y dentro de ella, el rasgo de peligro inmediato más la dirección (it06).
-- **La recompensa `distance` mantiene ~9,5 manzanas** (it15: 9,25; it16: 9,55) y en it16
-  termina por hambre el 26 % de las partidas; el cuerpo sigue dominando (74 %). Falta el
-  control sparse it17 con las mismas semillas y pasos para comparar las recompensas.
+- **En la comparación emparejada it16–it17, `distance` y `sparse` obtienen medias similares**
+  (9,55 y 9,09 manzanas; IC solapados). `Distance` reduce el hambre (26 % frente a 59 %),
+  pero aumenta los finales por cuerpo (74 % frente a 39 %); no hay una mejora global clara.
 - **Sin efecto medible o peor:** casillas libres (it03), penalización por paso (it04),
   baseline (it05 y confirmación con 5 semillas), lote 32 y lote 4, lr 3e-4 y 3e-3, γ y red
   de 128 neuronas.
@@ -818,6 +850,7 @@ fila anterior de la tabla (orden alfabético), no con la base real de cada ficha
 | it12_hidden_128 | REINFORCE | custom | sparse | 2 | 100.470 | 7,52 | [7,17, 7,87] | 7,52 | 2 % | 37 % | 62 % | neuronas, normalización |
 | it15_recompensa_distance | REINFORCE | custom | distance | 2 | 100.001 | 9,25 | [8,33, 10,17] | 9,25 | 1 % | 86 % | 13 % | recompensa, neuronas |
 | it16_distance_confirm | REINFORCE | custom | distance | 5 | 200.372 | 9,55 | [8,38, 10,74] | 9,57 | 0 % | 74 % | 26 % | pasos |
+| it17_sparse_control | REINFORCE | custom | sparse | 5 | 200.236 | 9,09 | [4,88, 12,61] | 10,14 | 3 % | 39 % | 59 % | recompensa |
 | itX_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 15,59 | [14,92, 16,16] | 15,70 | 0 % | 100 % | 0 % | algoritmo, pasos |
 | itX_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,08 | [21,29, 22,86] | 22,19 | 0 % | 100 % | 0 % | algoritmo |
 | screen_lr_0003 | REINFORCE | custom | sparse | 2 | 100.273 | 0,72 | [0,55, 0,90] | 0,72 | 1 % | 1 % | 98 % | algoritmo, pasos |
