@@ -693,10 +693,53 @@ los bucles hasta el hambre; con PPO no se han probado.
  
 ---
  
+## Iteración 15 · `it15_recompensa_distance`
+
+**Hipótesis.** En la it02, con observación custom y recompensa sparse, el 49 % de las partidas
+acabó por hambre: evitar morir no bastaba para que la política fuera hacia la manzana. La
+recompensa `distance` añade una señal positiva al acercarse y negativa al alejarse. Manteniendo
+la observación custom de 10 dimensiones, debería reducir los finales por hambre y conservar
+o superar las ~9,5 manzanas de la it02.
+
+**Cambio.** Solo la recompensa: `sparse` → `distance`. Se mantienen la observación custom de
+10 dimensiones, REINFORCE sin baseline y los demás parámetros por defecto. Base de comparación:
+it02.
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward distance --seeds 0,1 --steps 100000 --tag it15_recompensa_distance
+```
+
+**Predicción.** Escrita antes de lanzar. Esperaba mantener o superar ~9,5 manzanas y reducir
+los finales por hambre frente al 52 % de la confirmación final.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| it15_recompensa_distance | REINFORCE | custom | distance | 2 | 100.001 | 9,25 | [8,33, 10,17] | 9,25 | 1 % | 86 % | 13 % |
+
+La tabla usa la media de las últimas 3 evaluaciones por semilla. Las evaluaciones impresas
+al último checkpoint dieron 13,85 manzanas para la semilla 0 y 10,05 para la semilla 1.
+Frente a la it02 (9,48 manzanas, 49 % hambre), la media de manzanas queda prácticamente
+igual y el hambre baja a 13 %, pero los finales por cuerpo suben a 86 %. La predicción se
+cumple parcialmente: baja el hambre, pero las manzanas no superan las de la it02. Los
+intervalos de confianza se solapan y solo hay 2 semillas, así que no hay evidencia suficiente
+para afirmar una mejora en manzanas. No se compara el retorno porque la recompensa es distinta.
+
+**Decisión.** Resultado prometedor para reducir los bucles que terminan por hambre, pero no
+es una mejora global demostrada: los finales se desplazan principalmente a choques con el
+cuerpo y las manzanas no aumentan. Mantenerla como candidata y confirmar con más semillas
+antes de elegirla frente a sparse.
+
+---
+
 # Síntesis
  
 - **Lo único que movió las manzanas de forma clara fue la observación** (it01 → it02: de 0,09
   a ~10), y dentro de ella, el rasgo de peligro inmediato más la dirección (it06).
+- **La recompensa `distance` redujo los finales por hambre** (it15: 13 %, frente a 49 % en
+  it02) y mantuvo un promedio similar de manzanas (9,25 frente a 9,48), pero el 86 % de los
+  finales fue por cuerpo; con 2 semillas, hace falta confirmación antes de concluir.
 - **Sin efecto medible o peor:** casillas libres (it03), penalización por paso (it04),
   baseline (it05 y confirmación con 5 semillas), lote 32 y lote 4, lr 3e-4 y 3e-3, γ y red
   de 128 neuronas.
@@ -734,6 +777,7 @@ fila anterior de la tabla (orden alfabético), no con la base real de cada ficha
 | it114_gamma_0.995 | REINFORCE | custom | sparse | 2 | 100.033 | 6,67 | [4,88, 8,45] | 6,67 | 1 % | 28 % | 71 % | γ |
 | it11_sin_normalizar | REINFORCE | custom | sparse | 2 | 100.516 | 0,16 | [0,05, 0,27] | 0,16 | 18 % | 1 % | 81 % | γ, normalización |
 | it12_hidden_128 | REINFORCE | custom | sparse | 2 | 100.470 | 7,52 | [7,17, 7,87] | 7,52 | 2 % | 37 % | 62 % | neuronas, normalización |
+| it15_recompensa_distance | REINFORCE | custom | distance | 2 | 100.001 | 9,25 | [8,33, 10,17] | 9,25 | 1 % | 86 % | 13 % | recompensa, neuronas |
 | itX_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 15,59 | [14,92, 16,16] | 15,70 | 0 % | 100 % | 0 % | algoritmo, pasos |
 | itX_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,08 | [21,29, 22,86] | 22,19 | 0 % | 100 % | 0 % | algoritmo |
 | screen_lr_0003 | REINFORCE | custom | sparse | 2 | 100.273 | 0,72 | [0,55, 0,90] | 0,72 | 1 % | 1 % | 98 % | algoritmo, pasos |
