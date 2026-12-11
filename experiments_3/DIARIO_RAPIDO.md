@@ -301,3 +301,25 @@ límite es la velocidad de aprendizaje. Además, la seed 0 repite un recorrido c
 observación no tiene memoria y en evaluación se usa `argmax`, de modo que un ciclo es un
 punto fijo de la política y acaba en hambre. Esto encaja con que el hambre domine en todas
 las iteraciones (84–100 % desde la it03).
+
+## Iteración 8 · `it08_lote4`
+
+**Hipótesis.** En la it07, con un lote de 32 el rendimiento cayó y la seed 1 despegó tarde.
+Mi explicación es que, con un presupuesto fijo de 100k pasos, el lote grande hace pocas
+actualizaciones y aprende más despacio. Si es así, un lote más pequeño (más
+actualizaciones) debería aprender más rápido.
+
+**Cambio.** `--batch-episodes 4` (antes 8). Observación de 10 dimensiones y recompensa
+sparse, sin baseline. Base de comparación: it02 (y it07 como el otro extremo).
+
+```
+python experiments_3/lab_3_3_reinforce.py --obs custom --reward sparse --batch-episodes 4 --seeds 0,1 --steps 100000 --tag it08_lote4
+```
+
+**Predicción.** (Escribidla antes de lanzar.) Mi apuesta: las manzanas subirán antes (a los
+25–50k pasos ya por encima de la it02) pero las curvas serán más ruidosas. A 100k pasos,
+entre 5 y 10 manzanas, con el hambre todavía como final dominante. Si saliera peor que
+la it02, indicaría que el ruido pesa más que la velocidad.
+
+**Resultado.** …
+**Decisión.** …
